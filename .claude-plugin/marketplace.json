@@ -1,0 +1,13 @@
+{
+  "name": "turn-pulse",
+  "owner": {
+    "name": "turn-pulse contributors"
+  },
+  "plugins": [
+    {
+      "name": "turn-pulse",
+      "source": "./"
+    }
+  ],
+  "description": "Línea de estado con turno, tok/s, caché del prompt y % de contexto"
+}
