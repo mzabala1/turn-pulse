@@ -1,3 +1,11 @@
+export type PulseLimit = {
+  /** `five_hour`, `seven_day` u otra ventana. */
+  kind: string
+  percentUsed: number
+  /** Cuándo se reinicia la ventana (ms epoch), si se sabe. */
+  resetsAt: number | null
+}
+
 export type PulseStats = {
   /** Turnos del hilo principal desde el inicio (o el último /clear). */
   turn: number
@@ -11,10 +19,14 @@ export type PulseStats = {
   lastHit: boolean | null
   /** % del contexto usado, o null antes de la primera respuesta. */
   contextPercent: number | null
+  /** Ventanas de límite de uso (5H, 7D) de la última respuesta. */
+  limits: PulseLimit[]
+  /** Cuántas veces ha visto el mod cada evento (diagnóstico para /turn-pulse). */
+  seen: Record<string, number>
 }
 
 declare module 'claude-code' {
   interface PluginState {
-    'turn-pulse': { stats: Shaped<PulseStats> }
+    'turn-pulse': { stats: Shaped<PulseStats>; now: number }
   }
 }
