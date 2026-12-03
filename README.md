@@ -1,53 +1,53 @@
 # turn-pulse
 
-Mod de Claude Code que dibuja, en una banda justo encima del cuadro del prompt, un panel con el pulso de la sesión:
+A Claude Code mod that draws a session pulse panel in the band right above the prompt box:
 
 ```
-Turno 7        7D ●•••••••••     5H ●●●●●●●●••     CALIENTE 58:17 ✓     ctx 13%
-114 tok/s      12% · 22h 35m     77% · 3h 45m      caché 1h             ●•••••••••
+Turn 7         7D ●•••••••••     5H ●●●●●●●●••     WARM 58:17 ✓     ctx 13%
+114 tok/s      12% · 22h 35m     77% · 3h 45m      cache 1h         ●•••••••••
 ```
 
-| Campo | Qué significa |
+| Field | Meaning |
 | --- | --- |
-| **Turno N** | Turnos del hilo principal desde que empezó la sesión (o desde el último `/clear`). Los subagentes no cuentan. |
-| **tok/s** | Tokens de salida por segundo del turno en curso o del último, medidos desde el primer trozo que llega en streaming hasta el final de cada petición. |
-| **7D / 5H** | Uso de los límites semanal y de 5 horas (en suscripción), con el tiempo hasta que se reinician. Verde < 50 %, ámbar < 80 %, rojo a partir de ahí. |
-| **Caché** | `CALIENTE mm:ss` mientras la caché del prompt sigue viva, con la cuenta atrás hasta que caduca; `FRÍA` cuando ya caducó (el siguiente mensaje reenviará y reescribirá todo el contexto). `✓` / `✗` indica si la última petición leyó de la caché. El TTL (`5m` o `1h`) se deduce de cómo escribió la última petición en la caché. |
-| **ctx %** | Porcentaje de la ventana de contexto que ocupa la última petición; ámbar desde el 65 % y rojo desde el 85 %. |
+| **Turn N** | Main-thread turns since the session started (or since the last `/clear`). Subagents don't count. |
+| **tok/s** | Output tokens per second for the current or latest turn, measured from the first streamed chunk to the end of each request. |
+| **7D / 5H** | Weekly and 5-hour usage limits (on a subscription), with the time until each resets. Green below 50 %, amber below 80 %, red above. |
+| **Cache** | `WARM mm:ss` while the prompt cache is still alive, counting down to expiry; `COLD` once it has expired (the next message resends and rewrites the whole context). `✓` / `✗` shows whether the latest request read from the cache. The TTL (`5m` or `1h`) is inferred from how the latest request wrote to the cache. |
+| **ctx %** | Share of the context window used by the latest request; amber from 65 % and red from 85 %. |
 
-La cuenta atrás se refresca cada segundo y cada respuesta del modelo reinicia el TTL. En la app de escritorio y en un terminal ancho se dibuja el panel de dos filas; en el móvil o en un terminal estrecho, en una sola línea. Los límites 7D/5H solo aparecen cuando la API los informa (en suscripción), y el panel se aparta mientras una encuesta ocupa la banda.
+The countdown refreshes every second, and every model response restarts the TTL. The desktop app and wide terminals get the two-row panel; mobile and narrow terminals get a single line. The 7D/5H limits only appear when the API reports them (on a subscription), and the panel steps aside while a survey occupies the band.
 
-`/turn-pulse` muestra los mismos datos en texto y qué eventos ha visto el mod, para diagnosticar.
+`/turn-pulse` prints the same data as text, plus which events the mod has seen, for diagnostics.
 
-## Instalación
+## Installation
 
-En el prompt de una sesión de Claude Code:
+From the prompt of a Claude Code session:
 
 ```
 /plugin install turn-pulse --marketplace mzabala1/turn-pulse
 ```
 
-Responde `y` para añadir el marketplace y elige el ámbito de instalación.
+Answer `y` to add the marketplace and pick an install scope.
 
-Desde una shell:
+From a shell:
 
 ```
 claude plugin marketplace add mzabala1/turn-pulse
 claude plugin install turn-pulse@turn-pulse
 ```
 
-Desde una copia local de esta carpeta:
+From a local copy of this folder:
 
 ```
-claude plugin marketplace add <ruta-a-esta-carpeta>
+claude plugin marketplace add <path-to-this-folder>
 claude plugin install turn-pulse@turn-pulse
 ```
 
-## Desarrollo
+## Development
 
 ```
 claude plugin validate .
 claude plugin test .
 ```
 
-Licencia MIT.
+MIT licensed.

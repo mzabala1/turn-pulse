@@ -1,7 +1,7 @@
 {
   "name": "turn-pulse",
-  "version": "0.1.0",
-  "description": "Status line con número de turno, tokens por segundo, estado de la caché del prompt (caliente/fría y TTL) y % de contexto usado",
+  "version": "0.2.0",
+  "description": "Status panel with turn number, tokens per second, prompt cache state (warm/cold and TTL), usage limits and % of context used",
   "types": "./types/index.d.ts",
   "license": "MIT"
 }

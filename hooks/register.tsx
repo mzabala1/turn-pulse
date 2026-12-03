@@ -23,28 +23,28 @@ const EMPTY: PulseStats = {
   seen: {},
 }
 
-// Cambia la etiqueta si cambian los campos: rechaza lo que guardó una versión anterior.
+// Change the shape tag when the fields change: it discards what an older version stored.
 const stats = atom({ plugin: 'turn-pulse', key: 'stats' } as const, EMPTY, { shape: 'stats-2' })
-// El reloj que leen los dibujos: escribirlo cada segundo redibuja la cuenta atrás.
+// The clock the renders read: writing it every second redraws the countdown.
 const clockNow = atom({ plugin: 'turn-pulse', key: 'now' } as const, 0)
 
-// Acumulado del turno en curso para tok/s (solo vive en el módulo).
+// Running totals for the current turn's tok/s (module-only).
 let turnOutput = 0
 let turnStreamMs = 0
 let turnStartedAt: number | null = null
 let stepsWithUsage = 0
 
-// ── Formato ───────────────────────────────────────────────────────────────
+// ── Formatting ────────────────────────────────────────────────────────────
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
-/** mm:ss, con los minutos sin tope (60:00 para una hora). */
+/** mm:ss, minutes uncapped (60:00 for one hour). */
 export function formatCountdown(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`
 }
 
-/** 22h 35m, 3h 45m, 12m, o 2d 4h. */
+/** 22h 35m, 3h 45m, 12m, or 2d 4h. */
 export function formatReset(ms: number): string {
   const m = Math.max(0, Math.round(ms / 60_000))
   const d = Math.floor(m / 1440)
@@ -54,7 +54,7 @@ export function formatReset(ms: number): string {
   return `${m}m`
 }
 
-/** Diez puntos que se llenan en pasos del 10 %. */
+/** Ten dots that fill in 10 % steps. */
 export function dots(percent: number): [string, string] {
   const filled = Math.max(0, Math.min(10, Math.round(percent / 10)))
   return ['●'.repeat(filled), '•'.repeat(10 - filled)]
@@ -76,9 +76,9 @@ const limitOf = (s: PulseStats, kind: string) => s.limits.find(l => l.kind === k
 const usageColor = (p: number) => (p >= 80 ? 'error' : p >= 50 ? 'warning' : 'success')
 const contextColor = (p: number) => (p >= 85 ? 'error' : p >= 65 ? 'warning' : 'success')
 
-/** Una sola línea, para el terminal y el móvil. */
+/** A single line, for narrow terminals and mobile. */
 export function formatLine(s: PulseStats, now: number): string {
-  const parts: string[] = [`Turno ${s.turn}`]
+  const parts: string[] = [`Turn ${s.turn}`]
   parts.push(s.tokPerSec === null ? '– tok/s' : `${Math.round(s.tokPerSec)} tok/s`)
   for (const [kind, label] of [['seven_day', '7D'], ['five_hour', '5H']] as const) {
     const l = limitOf(s, kind)
@@ -87,16 +87,16 @@ export function formatLine(s: PulseStats, now: number): string {
   const c = cacheView(s, now)
   parts.push(
     c === null
-      ? 'caché fría'
-      : `${c.isWarm ? `CALIENTE ${formatCountdown(c.left)}` : 'FRÍA'}${c.hit ? ` ${c.hit}` : ''} (${c.ttl})`,
+      ? 'cache cold'
+      : `${c.isWarm ? `WARM ${formatCountdown(c.left)}` : 'COLD'}${c.hit ? ` ${c.hit}` : ''} (${c.ttl})`,
   )
   parts.push(s.contextPercent === null ? 'ctx –' : `ctx ${Math.round(s.contextPercent)}%`)
   return parts.join(' · ')
 }
 
-// ── Datos ─────────────────────────────────────────────────────────────────
+// ── Data ──────────────────────────────────────────────────────────────────
 
-/** TTL de la última escritura en caché; si no escribió nada, se mantiene el anterior. */
+/** TTL of the latest cache write; if nothing was written, keep the previous one. */
 export function ttlFrom(usage: TurnUsage, previous: number | null): number | null {
   if ((usage.ephemeral_1h_input_tokens ?? 0) > 0) return ONE_HOUR
   if ((usage.ephemeral_5m_input_tokens ?? 0) > 0) return FIVE_MIN
@@ -124,7 +124,7 @@ async function refreshUsage($: EngineInterface) {
   }))
 }
 
-/** Registra lo que costó una respuesta: caché, TTL y momento. */
+/** Records what a response cost: cache hit, TTL and time. */
 async function recordUsage($: EngineInterface, usage: TurnUsage, at: number, event: string) {
   await update($, stats, s => ({
     ...s,
@@ -142,13 +142,13 @@ const isContent = (c: TurnStepChunk) => c.kind !== 'engine' && c.kind !== 'stop'
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const result = await next(e)
-    // La primera versión usaba la status line de texto: se quita, ahora dibuja la banda.
+    // The first version used the plain-text status line: clear it, the band replaces it.
     $.ui.status(undefined)
     await update($, clockNow, () => 0)
     await refreshUsage($).catch(() => undefined)
     await $.command.register({
       name: 'turn-pulse',
-      description: 'Muestra los datos de turn-pulse y los eventos que ha visto',
+      description: 'Show turn-pulse stats and the events it has seen',
     })
     $.clock.every(1000, () => {
       void $.clock.now().then(now => update($, clockNow, () => now))
@@ -159,7 +159,7 @@ export const register: Register = on => {
   on('command.run', { command: 'turn-pulse' }, async $ => {
     const s = await read($, stats)
     const now = await $.clock.now()
-    return { text: `${formatLine(s, now)}\neventos vistos: ${JSON.stringify(s.seen)}` }
+    return { text: `${formatLine(s, now)}\nevents seen: ${JSON.stringify(s.seen)}` }
   })
 
   on('session.end', async ($, e, next) => {
@@ -224,7 +224,7 @@ export const register: Register = on => {
     return result
   })
 
-  // Red de seguridad: si no se vio ningún paso con uso, el final del turno lo aporta.
+  // Safety net: if no step with usage was seen, the end of the turn supplies it.
   on('turn.complete', async ($, e, next) => {
     if (e.agentId !== undefined) return next(e)
     const result = await next(e)
@@ -243,17 +243,17 @@ export const register: Register = on => {
     return result
   })
 
-  // ── Dibujo: la banda justo encima del prompt ─────────────────────────────
+  // ── Rendering: the band right above the prompt ───────────────────────────
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    // Una encuesta ocupa la banda: se le cede.
+    // A survey owns the band: step aside.
     if (e.props.hasSurvey) return next(e)
 
     const s = await read($, stats)
     const now = Math.max(await read($, clockNow), await $.clock.now())
     const { Box, Text } = $.ui.resolve(e)
 
-    // Estrecho (móvil, terminal pequeño): una sola línea.
+    // Narrow (mobile, small terminal): a single line.
     if (e.surface === 'mobile' || e.props.bodyColumns < 70) {
       return (
         <Box>
@@ -290,7 +290,7 @@ export const register: Register = on => {
       <Box flexDirection="row" columnGap={4} alignItems="center" justifyContent="space-between">
         <Box flexDirection="column">
           <Text>
-            <Text dimColor>Turno </Text>
+            <Text dimColor>Turn </Text>
             <Text weight="semibold">{String(s.turn)}</Text>
           </Text>
           <Text weight="semibold">
@@ -302,11 +302,11 @@ export const register: Register = on => {
         <Box flexGrow={1} />
         <Box flexDirection="column">
           {cache === null ? (
-            <Text dimColor weight="semibold">FRÍA</Text>
+            <Text dimColor weight="semibold">COLD</Text>
           ) : (
             <Text>
               <Text color={cache.isWarm ? 'success' : 'error'} weight="semibold">
-                {cache.isWarm ? 'CALIENTE ' : 'FRÍA'}
+                {cache.isWarm ? 'WARM ' : 'COLD'}
               </Text>
               <Text weight="semibold" mono>{cache.isWarm ? formatCountdown(cache.left) : ''}</Text>
               <Text color={cache.hit === '✓' ? 'success' : 'error'}>
@@ -314,7 +314,7 @@ export const register: Register = on => {
               </Text>
             </Text>
           )}
-          <Text dimColor>{`caché ${cache?.ttl ?? '?'}`}</Text>
+          <Text dimColor>{`cache ${cache?.ttl ?? '?'}`}</Text>
         </Box>
         <Box flexDirection="column">
           <Text color={ctxColor} weight="semibold">

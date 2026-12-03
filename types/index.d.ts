@@ -1,27 +1,27 @@
 export type PulseLimit = {
-  /** `five_hour`, `seven_day` u otra ventana. */
+  /** `five_hour`, `seven_day` or another window. */
   kind: string
   percentUsed: number
-  /** Cuándo se reinicia la ventana (ms epoch), si se sabe. */
+  /** When the window resets (ms epoch), if known. */
   resetsAt: number | null
 }
 
 export type PulseStats = {
-  /** Turnos del hilo principal desde el inicio (o el último /clear). */
+  /** Main-thread turns since the session started (or the last /clear). */
   turn: number
-  /** Tokens de salida por segundo del último turno, o null si aún no hay. */
+  /** Output tokens per second of the latest turn, or null if none yet. */
   tokPerSec: number | null
-  /** Cuándo terminó la última petición del hilo principal (ms epoch). */
+  /** When the latest main-thread request finished (ms epoch). */
   lastRequestAt: number | null
-  /** TTL de la caché del prompt en ms (5 min o 1 h), o null si no se sabe. */
+  /** Prompt cache TTL in ms (5 min or 1 h), or null if unknown. */
   ttlMs: number | null
-  /** Si la última petición leyó de la caché. */
+  /** Whether the latest request read from the cache. */
   lastHit: boolean | null
-  /** % del contexto usado, o null antes de la primera respuesta. */
+  /** % of context used, or null before the first response. */
   contextPercent: number | null
-  /** Ventanas de límite de uso (5H, 7D) de la última respuesta. */
+  /** Usage-limit windows (5H, 7D) from the latest response. */
   limits: PulseLimit[]
-  /** Cuántas veces ha visto el mod cada evento (diagnóstico para /turn-pulse). */
+  /** How many times the mod has seen each event (diagnostics for /turn-pulse). */
   seen: Record<string, number>
 }
 

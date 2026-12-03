@@ -29,7 +29,7 @@ const BAND = {
   },
 } as const
 
-test('formatos', () => {
+test('formatting', () => {
   expect(formatCountdown(58 * 60_000 + 17_000)).toBe('58:17')
   expect(formatCountdown(3_600_000)).toBe('60:00')
   expect(formatCountdown(-5)).toBe('00:00')
@@ -54,61 +54,61 @@ function engine(on: On) {
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', () => ({ text: '' }))
-  // El "modelo": el primer trozo llega, pasan 2 s, y termina con 200 tokens → 100 tok/s.
+  // The "model": the first chunk arrives, 2 s pass, and it ends with 200 tokens → 100 tok/s.
   on('turn.step', async function* (_, e) {
-    yield { kind: 'text', index: 0, text: 'hola' } as const
+    yield { kind: 'text', index: 0, text: 'hello' } as const
     await clock.sleep(2000)
-    return { turnId: e.turnId, index: e.index, answer: 'hola', toolUses: [], stopReason: 'end_turn', usage: USAGE } as const
+    return { turnId: e.turnId, index: e.index, answer: 'hello', toolUses: [], stopReason: 'end_turn', usage: USAGE } as const
   })
-  // Lo que el motor dibuja en la banda cuando el mod se la cede (una encuesta).
+  // What the engine draws in the band when the mod steps aside (a survey).
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
-    return <Text>encuesta</Text>
+    return <Text>survey</Text>
   })
   return clock
 }
 
-test('un turno llena todos los campos, en cada superficie', async ($, on) => {
+test('one turn fills every field, on every surface', async ($, on) => {
   const clock = engine(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
 
-  await $.turn.start({ text: 'hola', turnId: 't1' })
+  await $.turn.start({ text: 'hello', turnId: 't1' })
   const stream = $.turn.step({ turnId: 't1', index: 0, model: 'opus', messageCount: 1 })
   const reading = (async () => { for await (const _ of stream); return stream.result })()
   await clock.advance(2000)
   await reading
-  await $.turn.complete({ answer: 'hola', durationMs: 2000, isAborted: false, turnId: 't1', reason: 'answer', usage: USAGE })
+  await $.turn.complete({ answer: 'hello', durationMs: 2000, isAborted: false, turnId: 't1', reason: 'answer', usage: USAGE })
 
   const desktop = await $.ui.mount({ ...BAND, surface: 'desktop' })
   const text = async (re: RegExp) => (await desktop.find({ type: 'Text', text: re }))?.text
-  expect(await text(/^Turno/)).toBe('Turno 1')
+  expect(await text(/^Turn/)).toBe('Turn 1')
   expect(await text(/tok\/s/)).toBe('100 tok/s')
   expect(await text(/^7D/)).toBe('7D ●•••••••••')
   expect(await text(/^12%/)).toBe('12% · 22h 35m')
   expect(await text(/^77%/)).toBe('77% · 3h 45m')
-  expect(await text(/CALIENTE/)).toBe('CALIENTE 60:00 ✓')
-  expect(await text(/^caché/)).toBe('caché 1h')
+  expect(await text(/WARM/)).toBe('WARM 60:00 ✓')
+  expect(await text(/^cache/)).toBe('cache 1h')
   expect(await text(/^ctx/)).toBe('ctx 13%')
   await desktop.unmount()
 
-  // El terminal ancho dibuja el mismo panel; el móvil, una sola línea.
+  // A wide terminal draws the same panel; mobile gets a single line.
   const terminal = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await terminal.find({ type: 'Text', text: /CALIENTE/ }))?.text).toBe('CALIENTE 60:00 ✓')
+  expect((await terminal.find({ type: 'Text', text: /WARM/ }))?.text).toBe('WARM 60:00 ✓')
   await terminal.unmount()
 
   const mobile = await $.ui.mount({ ...BAND, surface: 'mobile' })
-  expect((await mobile.find({ type: 'Text' }))?.text).toContain('Turno 1 · 100 tok/s · 7D 12% · 5H 77% · CALIENTE')
+  expect((await mobile.find({ type: 'Text' }))?.text).toContain('Turn 1 · 100 tok/s · 7D 12% · 5H 77% · WARM')
   await mobile.unmount()
 
-  // Con una encuesta en la banda, el mod se aparta.
+  // With a survey in the band, the mod steps aside.
   const survey = await $.ui.mount({ ...BAND, surface: 'desktop', props: { ...BAND.props, hasSurvey: true } })
-  expect((await survey.find({ type: 'Text' }))?.text).toBe('encuesta')
+  expect((await survey.find({ type: 'Text' }))?.text).toBe('survey')
   await survey.unmount()
 
-  // Pasada la hora sin peticiones, la caché se enfría.
+  // After an hour with no requests, the cache goes cold.
   await clock.advance(61 * 60_000)
   const later = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await later.find({ type: 'Text', text: /FRÍA/ }))?.text).toBe('FRÍA ✓')
+  expect((await later.find({ type: 'Text', text: /COLD/ }))?.text).toBe('COLD ✓')
   await later.unmount()
 
   const out = await $.command.run({

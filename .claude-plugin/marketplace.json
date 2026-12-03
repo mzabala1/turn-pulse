@@ -9,5 +9,5 @@
       "source": "./"
     }
   ],
-  "description": "Línea de estado con turno, tok/s, caché del prompt y % de contexto"
+  "description": "Status panel with turn, tok/s, prompt cache and % of context"
 }
