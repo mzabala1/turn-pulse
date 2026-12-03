@@ -1,11 +1,20 @@
 # turn-pulse
 
-A Claude Code mod that draws a session pulse panel in the band right above the prompt box:
+A Claude Code mod that draws a session pulse panel in the band right above the prompt box.
 
-```
-Turn 7         7D ●•••••••••     5H ●●●●●●●●••     WARM 58:17 ✓     ctx 13%
-114 tok/s      12% · 22h 35m     77% · 3h 45m      cache 1h         ●•••••••••
-```
+In the **Claude Code desktop app** (Code tab):
+
+![turn-pulse in the Claude Code desktop app](docs/desktop.png)
+
+## Where it runs
+
+| Surface | What you see |
+| --- | --- |
+| **Desktop app** (Code tab) | The two-row panel shown above, with colored dots and a live countdown. |
+| **Terminal** (`claude` CLI), 70+ columns | The same two-row panel, drawn with terminal text. |
+| **Mobile and narrow terminals** | A single line: `Turn 7 · 114 tok/s · 7D 12% · 5H 77% · WARM 58:17 ✓ (1h) · ctx 13%` |
+
+## Fields
 
 | Field | Meaning |
 | --- | --- |
@@ -15,7 +24,7 @@ Turn 7         7D ●•••••••••     5H ●●●●●●●●
 | **Cache** | `WARM mm:ss` while the prompt cache is still alive, counting down to expiry; `COLD` once it has expired (the next message resends and rewrites the whole context). `✓` / `✗` shows whether the latest request read from the cache. The TTL (`5m` or `1h`) is inferred from how the latest request wrote to the cache. |
 | **ctx %** | Share of the context window used by the latest request; amber from 65 % and red from 85 %. |
 
-The countdown refreshes every second, and every model response restarts the TTL. The desktop app and wide terminals get the two-row panel; mobile and narrow terminals get a single line. The 7D/5H limits only appear when the API reports them (on a subscription), and the panel steps aside while a survey occupies the band.
+The countdown refreshes every second, and every model response restarts the TTL. The 7D/5H limits only appear when the API reports them (on a subscription), and the panel steps aside while a survey occupies the band.
 
 `/turn-pulse` prints the same data as text, plus which events the mod has seen, for diagnostics.
 
